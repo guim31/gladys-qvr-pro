@@ -9,15 +9,15 @@ A Gladys Assistant **external integration**: a Node.js service (Node 22+, ESM,
 no build step) that runs in its own sandboxed Docker container and talks to
 Gladys through
 [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js),
-its only runtime dependency. It started from the official JavaScript template.
+and jpeg-js (snapshot reduction). It started from the official JavaScript template.
 
 ## Commands
 
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/hub.test.js              # one file
+node --test --test-name-pattern "widget"  # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -31,16 +31,25 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+index.js                          SDK wiring only: src/app.js registers the handlers before connect()
+src/app.js                        every SDK handler -> the hub (also used by the tests)
+src/hub.js                        the QVR Pro hub: list timer, states, badges, offline trigger, images, recording
+src/devices.js                    a QVR Pro camera as a Gladys camera (features, names, ids)
+src/qvr/client.js                 QVR Pro client: flavour, QTS login, session renewal, no retry of a refusal
+src/qvr/http.js                   the HTTP seam (node:http/https, self-signed accepted), replaced in tests
+src/qvr/xml.js                    small XML reader for the QTS login (from gladys-qnap)
+src/image.js, image-worker.js,    a snapshot made to fit Gladys (150 KB): scaled decode,
+src/jpeg-scaled.js                shrink, jpeg-js encode, in a worker (from gladys-shinobi)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/widgets.js                    dashboard widget `camera` (manifest `widgets`)
+src/texts.js                      connection, error, action and report texts (4 languages); ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/store.js                      /data/qvr-pro-state.json (end of the timed recordings)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+test/helpers/fakeQvr.js           in-memory QVR Pro (login, list, snapshot, mrec, expiry)
+test/helpers/world.js             fake Gladys + fake QVR Pro + temporary /data + manual clock
+test/fixtures/qvr/                pyqvrpro's recorded answers (MIT), anonymized
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -58,7 +67,7 @@ test/                             node --test, against the SDK's fake Gladys (in
   one, `0`/`0` for a feature without a range (text, image...). A missing one
   can pass the publication on a core that does not check it, then fail when
   the user clicks "Add" (HTTP 422 `t_device_feature.min cannot be null`). The
-  SDK's fake Gladys refuses it on publication, and `test/devices.test.js`
+  SDK's fake Gladys refuses it on publication, and `test/gladys-rules.test.js`
   checks them.
 - **The container rootfs is read-only.** Write only under `/data`, the one
   writable volume. Never log tokens, passwords or API keys.
@@ -78,8 +87,9 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** exists in English, French, German ("du") and Spanish
+  ("usted"): action messages, manifest texts, widget texts, feature names, and
+  `docs/{en,fr,de,es}.md` with the same sections (`test/i18n.test.js`).
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -259,3 +269,35 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## QVR Pro : l'API et les pièges de cette intégration (14/12/2026)
+
+- **Source** : la bibliothèque `pyqvrpro` (MIT) de l'intégration Home Assistant `qvr_pro` et ses cassettes VCR
+  (QVR Pro de 2019, reprises anonymisées dans `test/fixtures/qvr`). **Aucun QVR Pro réel** n'a été joint : QVR Pro
+  ne tourne que sur un NAS QNAP (pas d'image Docker), tout est testé contre `test/helpers/fakeQvr.js`.
+- **Saveur** : `GET /qvrentry` → `is_qvp: "no"` = QVR Elite, chemins `/qvrelite/…` ; sinon `/qvrpro/…`. Réponse de
+  `/qvrentry` jamais vue (pyqvrpro la lit sans test).
+- **Connexion** : `authLogin.cgi` de QTS (comme gladys-qnap), `pwd` en base64 UTF-8, `serviceKey=1`. POST d'abord
+  (mot de passe hors du journal d'accès), GET comme pyqvrpro si le POST n'est pas compris ou passe sans `authSid` ;
+  `/cgi-bin/authLogin.cgi`, puis `/<saveur>/authLogin.cgi`. `need_2sv`/`force_2sv` = compte 2FA. **Un refus n'est
+  jamais réessayé seul** (protection d'accès IP de QTS) : client bloqué jusqu'à `reset()` (nouvelle configuration
+  ou « Vérifier la connexion »).
+- **Session** : `sid` et `ver=1.1.0` dans chaque URL (ne jamais journaliser une URL). La réponse à une session
+  expirée **n'est pas documentée** : 401/403, `authPassed 0` ou un JSON dont le message parle de sid, session,
+  auth, login ou permission sont pris pour tels ; une reconnexion, puis `permission`. Toute autre réponse
+  inattendue est une erreur `protocol` sans reconnexion (pas de rafale de logins dans le journal du NAS).
+- **Liste** `camera/list` → `datas[]` : `guid` (identifiant figé des appareils), `channel_index` (0, affiché 1),
+  `name`, `brand`, `model`, `status`, `rec_state`. Valeurs vues : `NVR_CAM_CONNECT_IDLE` (connectée),
+  `NVR_CAM_CONNECTED` (liste des flux), `NOT_RECORDING`. Le reste est **deviné** par mots (`onlineOf`,
+  `recordingOf`) ; un statut inconnu d'une caméra listée vaut « en ligne ».
+- **Image** `camera/snapshot/<guid>` : JPEG pleine taille, sans paramètre de taille → réduction dans le conteneur
+  (code de gladys-shinobi, dépendance `jpeg-js`).
+- **Enregistrement** `PUT camera/mrec/<guid>/start|stop` → `{ "success": true }`. Il ne pilote que
+  l'**enregistrement manuel** ; `rec_state` reflète tout enregistrement (planning compris) : l'interrupteur peut
+  rester à 1 après un « stop ». Relecture de la liste 5 s après une commande.
+- **Choix de conception** : `switch/binary` pour l'enregistrement (demandé par le brief ; arrêter ne coupe jamais
+  un planning, risque faible) ; pas de `camera/enabled` (mode privé du cœur) ; en ligne = badge `publishTransports`
+  - déclencheur `camera_offline` ; QVR Pro injoignable deux lectures de suite = caméras hors ligne avec
+    déclencheur, mot de passe refusé = hors ligne sans déclencheur. Fins des « enregistrer un moment » gardées dans
+    `/data/qvr-pro-state.json`, appliquées à chaque lecture (à 30 s près).
+- HTTPS : certificat **non vérifié** (auto-signé par défaut sur QNAP), dit dans SECURITY.md et la doc.

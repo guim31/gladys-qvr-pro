@@ -30,6 +30,21 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration keeps and sends:
+
+- The QVR Pro user name and password stay in the Gladys configuration; the
+  container never writes them to disk nor to its logs. The password goes to
+  the NAS in base64 (the QTS login), so use HTTPS on an untrusted network.
+- With HTTPS, the certificate of the NAS is **not verified** (QNAP serves a
+  self-signed one by default): the integration is meant for your local
+  network.
+- The QVR Pro session id travels in the request URLs and stays in memory; it
+  is never logged.
+- `/data/qvr-pro-state.json` holds only the end time of the timed recordings
+  started by a scene (camera GUID and a date).
+- Network: only the NAS address configured, on its web port. No cloud
+  service.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and QVR Pro, QTS and the cameras the integration talks to.

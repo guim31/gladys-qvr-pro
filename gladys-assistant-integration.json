@@ -1,177 +1,542 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "QNAP QVR Pro",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "QNAP QVR Pro and QVR Elite cameras: images, recording, offline alerts, on your network.",
+    "fr": "Caméras QNAP QVR Pro et QVR Elite : images, enregistrement, alertes hors ligne, en local.",
+    "de": "Kameras von QNAP QVR Pro und QVR Elite: Bilder, Aufnahme, Offline-Alarme, lokal.",
+    "es": "Cámaras QNAP QVR Pro y QVR Elite: imágenes, grabación, avisos sin conexión, en local."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-qvr-pro:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-qvr-pro/main/cover.png",
+  "categories": ["security"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your QVR Pro server",
+        "fr": "Votre serveur QVR Pro",
+        "de": "Dein QVR-Pro-Server",
+        "es": "Su servidor QVR Pro"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "QVR Pro (or QVR Elite), the video surveillance app of QNAP. Create a user for Gladys with the rights on the cameras, enter it below, then open the Discovery tab: one device per camera.",
+        "fr": "QVR Pro (ou QVR Elite), l'application de vidéosurveillance de QNAP. Créez pour Gladys un utilisateur avec les droits sur les caméras, saisissez-le ci-dessous, puis ouvrez l'onglet Découverte : un appareil par caméra.",
+        "de": "QVR Pro (oder QVR Elite), die Videoüberwachungs-App von QNAP. Lege für Gladys einen Benutzer mit Rechten auf die Kameras an, gib ihn unten ein und öffne dann den Tab „Entdecken“: ein Gerät pro Kamera.",
+        "es": "QVR Pro (o QVR Elite), la aplicación de videovigilancia de QNAP. Cree para Gladys un usuario con derechos sobre las cámaras, introdúzcalo abajo y abra la pestaña Descubrir: un dispositivo por cámara."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-qvr-pro/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Installationsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of the NAS",
+        "fr": "Adresse du NAS",
+        "de": "Adresse des NAS",
+        "es": "Dirección del NAS"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "description": {
+        "en": "The IP address or name of the QNAP running QVR Pro.",
+        "fr": "L'adresse IP ou le nom du QNAP où tourne QVR Pro.",
+        "de": "Die IP-Adresse oder der Name des QNAP, auf dem QVR Pro läuft.",
+        "es": "La dirección IP o el nombre del QNAP donde funciona QVR Pro."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.20",
+        "fr": "ex. 192.168.1.20",
+        "de": "z. B. 192.168.1.20",
+        "es": "p. ej. 192.168.1.20"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
+      "key": "port",
       "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "Port",
+        "fr": "Port",
+        "de": "Port",
+        "es": "Puerto"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
+      "description": {
+        "en": "The port of the NAS web interface: 8080 by default, often 443 with HTTPS.",
+        "fr": "Le port de l'interface web du NAS : 8080 par défaut, souvent 443 en HTTPS.",
+        "de": "Der Port der Weboberfläche des NAS: standardmäßig 8080, mit HTTPS oft 443.",
+        "es": "El puerto de la interfaz web del NAS: 8080 por defecto, a menudo 443 con HTTPS."
+      },
       "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "default": 8080,
+      "min": 1,
+      "max": 65535
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "https",
+      "type": "boolean",
+      "label": {
+        "en": "Use HTTPS",
+        "fr": "Utiliser HTTPS",
+        "de": "HTTPS verwenden",
+        "es": "Usar HTTPS"
+      },
+      "description": {
+        "en": "Recommended: the password only goes encoded. The self-signed certificate of the NAS is accepted.",
+        "fr": "Recommandé : le mot de passe n'est qu'encodé. Le certificat auto-signé du NAS est accepté.",
+        "de": "Empfohlen: Das Passwort wird nur kodiert. Das selbstsignierte Zertifikat des NAS wird akzeptiert.",
+        "es": "Recomendado: la contraseña solo va codificada. Se acepta el certificado autofirmado del NAS."
+      },
+      "default": false
+    },
+    {
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "User name",
+        "fr": "Nom d'utilisateur",
+        "de": "Benutzername",
+        "es": "Nombre de usuario"
+      },
+      "description": {
+        "en": "A user without 2-step verification, with the rights on the cameras.",
+        "fr": "Un utilisateur sans vérification en deux étapes, avec les droits sur les caméras.",
+        "de": "Ein Benutzer ohne Zwei-Schritt-Verifizierung, mit Rechten auf die Kameras.",
+        "es": "Un usuario sin verificación en dos pasos, con derechos sobre las cámaras."
+      },
+      "required": true,
+      "default": ""
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "required": true
+    },
+    {
+      "key": "cameras",
+      "type": "string",
+      "label": {
+        "en": "Cameras to import",
+        "fr": "Caméras à importer",
+        "de": "Zu importierende Kameras",
+        "es": "Cámaras a importar"
+      },
+      "description": {
+        "en": "Channel numbers as QVR Pro shows them, e.g. 1, 3, 5-8. Empty: every camera.",
+        "fr": "Numéros de canal tels que QVR Pro les montre, ex. 1, 3, 5-8. Vide : toutes les caméras.",
+        "de": "Kanalnummern, wie QVR Pro sie zeigt, z. B. 1, 3, 5-8. Leer: alle Kameras.",
+        "es": "Números de canal como los muestra QVR Pro, p. ej. 1, 3, 5-8. Vacío: todas las cámaras."
+      },
+      "placeholder": {
+        "en": "e.g. 1, 3, 5-8",
+        "fr": "ex. 1, 3, 5-8",
+        "de": "z. B. 1, 3, 5-8",
+        "es": "p. ej. 1, 3, 5-8"
+      },
       "required": false,
-      "default": "celsius",
+      "default": ""
+    },
+    {
+      "key": "snapshot_interval",
+      "type": "select",
+      "label": {
+        "en": "Image refresh",
+        "fr": "Rafraîchissement des images",
+        "de": "Bildaktualisierung",
+        "es": "Actualización de imágenes"
+      },
+      "description": {
+        "en": "How often each camera image is sent to Gladys.",
+        "fr": "Fréquence d'envoi de l'image de chaque caméra à Gladys.",
+        "de": "Wie oft das Bild jeder Kamera an Gladys gesendet wird.",
+        "es": "Con qué frecuencia se envía la imagen de cada cámara a Gladys."
+      },
+      "required": false,
+      "default": "60",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "0",
+          "label": {
+            "en": "Only when asked",
+            "fr": "Seulement sur demande",
+            "de": "Nur auf Anfrage",
+            "es": "Solo cuando se pida"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        },
+        {
+          "value": "900",
+          "label": {
+            "en": "15 minutes",
+            "fr": "15 minutes",
+            "de": "15 Minuten",
+            "es": "15 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Names given to the features when a camera is added (Recording…).",
+        "fr": "Noms donnés aux fonctionnalités à l'ajout d'une caméra (Enregistrement…).",
+        "de": "Namen, die den Funktionen beim Hinzufügen einer Kamera gegeben werden (Aufnahme…).",
+        "es": "Nombres dados a las funciones al añadir una cámara (Grabación…)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Check the connection",
+        "fr": "Vérifier la connexion",
+        "de": "Verbindung prüfen",
+        "es": "Comprobar la conexión"
+      },
+      "description": {
+        "en": "Logs in to QVR Pro again (even after a refused password) and lists its cameras, online and recording.",
+        "fr": "Se reconnecte à QVR Pro (même après un mot de passe refusé) et liste ses caméras, en ligne et en enregistrement.",
+        "de": "Meldet sich erneut bei QVR Pro an (auch nach einem abgelehnten Passwort) und listet seine Kameras, online und Aufnahme.",
+        "es": "Vuelve a conectarse a QVR Pro (incluso tras una contraseña rechazada) y enumera sus cámaras, en línea y grabando."
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "camera_offline",
+      "label": {
+        "en": "QVR Pro: camera offline",
+        "fr": "QVR Pro : caméra hors ligne",
+        "de": "QVR Pro: Kamera offline",
+        "es": "QVR Pro: cámara sin conexión"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "QVR Pro loses a camera, or QVR Pro itself stops answering.",
+        "fr": "QVR Pro perd une caméra, ou QVR Pro lui-même ne répond plus.",
+        "de": "QVR Pro verliert eine Kamera, oder QVR Pro selbst antwortet nicht mehr.",
+        "es": "QVR Pro pierde una cámara, o el propio QVR Pro deja de responder."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "camera",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra",
+            "de": "Kamera",
+            "es": "Cámara"
+          },
+          "required": false,
+          "description": {
+            "en": "Leave empty for every camera.",
+            "fr": "Laisser vide pour toutes les caméras.",
+            "de": "Leer lassen für alle Kameras.",
+            "es": "Déjelo vacío para todas las cámaras."
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "camera_name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Camera name",
+            "fr": "Nom de la caméra",
+            "de": "Kameraname",
+            "es": "Nombre de la cámara"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "record_clip",
+      "label": {
+        "en": "QVR Pro: record for a while",
+        "fr": "QVR Pro : enregistrer un moment",
+        "de": "QVR Pro: eine Weile aufnehmen",
+        "es": "QVR Pro: grabar un rato"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Starts a manual recording of a camera in QVR Pro, stopped by itself after the chosen time.",
+        "fr": "Lance un enregistrement manuel d'une caméra dans QVR Pro, arrêté tout seul après la durée choisie.",
+        "de": "Startet eine manuelle Aufnahme einer Kamera in QVR Pro, die nach der gewählten Zeit von selbst endet.",
+        "es": "Inicia una grabación manual de una cámara en QVR Pro, que se detiene sola tras el tiempo elegido."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
+          "key": "camera",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra",
+            "de": "Kamera",
+            "es": "Cámara"
+          },
           "required": true
-        }
-      ],
-      "outputs": [
+        },
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "duration",
+          "type": "select",
+          "label": {
+            "en": "Duration",
+            "fr": "Durée",
+            "de": "Dauer",
+            "es": "Duración"
+          },
+          "required": true,
+          "default": "5",
+          "options": [
+            {
+              "value": "1",
+              "label": {
+                "en": "1 minute",
+                "fr": "1 minute",
+                "de": "1 Minute",
+                "es": "1 minuto"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "en": "2 minutes",
+                "fr": "2 minutes",
+                "de": "2 Minuten",
+                "es": "2 minutos"
+              }
+            },
+            {
+              "value": "5",
+              "label": {
+                "en": "5 minutes",
+                "fr": "5 minutes",
+                "de": "5 Minuten",
+                "es": "5 minutos"
+              }
+            },
+            {
+              "value": "10",
+              "label": {
+                "en": "10 minutes",
+                "fr": "10 minutes",
+                "de": "10 Minuten",
+                "es": "10 minutos"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 minutes",
+                "fr": "30 minutes",
+                "de": "30 Minuten",
+                "es": "30 minutos"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "1 hour",
+                "fr": "1 heure",
+                "de": "1 Stunde",
+                "es": "1 hora"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "refresh_image",
+      "label": {
+        "en": "QVR Pro: refresh the image",
+        "fr": "QVR Pro : rafraîchir l'image",
+        "de": "QVR Pro: Bild aktualisieren",
+        "es": "QVR Pro: actualizar la imagen"
+      },
+      "description": {
+        "en": "Sends a new image of the camera to Gladys now, e.g. before sending it in a message.",
+        "fr": "Envoie tout de suite une nouvelle image de la caméra à Gladys, ex. avant de l'envoyer dans un message.",
+        "de": "Sendet sofort ein neues Bild der Kamera an Gladys, z. B. bevor es in einer Nachricht verschickt wird.",
+        "es": "Envía ahora una nueva imagen de la cámara a Gladys, p. ej. antes de enviarla en un mensaje."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "camera",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra",
+            "de": "Kamera",
+            "es": "Cámara"
+          },
+          "required": true
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "camera",
+      "label": {
+        "en": "QVR Pro camera",
+        "fr": "Caméra QVR Pro",
+        "de": "QVR-Pro-Kamera",
+        "es": "Cámara QVR Pro"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "The image, recording and online state, buttons to record and refresh.",
+        "fr": "L'image, l'enregistrement, l'état en ligne, des boutons d'action.",
+        "de": "Bild, Aufnahme- und Online-Zustand, Schaltflächen zum Aufnehmen und Aktualisieren.",
+        "es": "La imagen, la grabación, el estado en línea y botones de acción."
+      },
+      "icon": "video",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "camera",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra",
+            "de": "Kamera",
+            "es": "Cámara"
+          },
+          "required": true
+        },
+        {
+          "key": "show_recording_buttons",
+          "type": "boolean",
+          "default": true,
+          "label": {
+            "en": "Show the recording button",
+            "fr": "Afficher le bouton d'enregistrement",
+            "de": "Aufnahme-Schaltfläche zeigen",
+            "es": "Mostrar el botón de grabación"
+          }
+        },
+        {
+          "key": "show_refresh_button",
+          "type": "boolean",
+          "default": true,
+          "label": {
+            "en": "Show the new image button",
+            "fr": "Afficher le bouton nouvelle image",
+            "de": "Schaltfläche „Neues Bild“ zeigen",
+            "es": "Mostrar el botón de nueva imagen"
+          }
+        }
+      ]
     }
   ]
 }
