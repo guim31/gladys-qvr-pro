@@ -135,7 +135,7 @@ du NAS, donc la session est gardée tant que QVR Pro l'accepte.
   Panneau de configuration → Sécurité → Protection de l'accès IP.
 - « vérification en deux étapes » : créez pour Gladys un utilisateur sans elle.
 - « Le compte n'a pas ce droit » : donnez à l'utilisateur les droits sur les
-  caméras dans QVR Pro.
+  caméras dans QVR Pro, puis utilisez **Vérifier la connexion**.
 - Logs : passez le niveau de log de l'intégration en debug pour voir chaque
   requête (jamais le mot de passe ni la session).
 

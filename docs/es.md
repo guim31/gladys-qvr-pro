@@ -133,7 +133,7 @@ así que la sesión se conserva mientras QVR Pro la acepte.
   Seguridad → Protección de acceso IP.
 - «verificación en dos pasos»: cree para Gladys un usuario sin ella.
 - «La cuenta no tiene este permiso»: dé al usuario los derechos sobre las
-  cámaras en QVR Pro.
+  cámaras en QVR Pro y luego use **Comprobar la conexión**.
 - Registros: ponga el nivel de registro de la integración en debug para ver cada
   petición (nunca la contraseña ni la sesión).
 

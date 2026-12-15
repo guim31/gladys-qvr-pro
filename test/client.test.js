@@ -177,6 +177,21 @@ test('a recording refused for lack of rights is a permission error', async () =>
   await assert.rejects(c.setRecording(GUIDS[0], true), { kind: ERROR_KINDS.PERMISSION });
 });
 
+test('a missing right asked again on the same session does not log in again', async () => {
+  const qvr = new FakeQvr();
+  qvr.permission = false;
+  const c = client(qvr);
+  await c.listCameras();
+  for (let i = 0; i < 3; i += 1) {
+    await assert.rejects(c.setRecording(GUIDS[0], false), { kind: ERROR_KINDS.PERMISSION });
+  }
+  assert.equal(qvr.logins.length, 2, 'one login to check the session, not one per call');
+  assert.equal((await c.listCameras()).length, 3, 'the session still serves the rest');
+  c.reset();
+  qvr.permission = true;
+  assert.equal(await c.setRecording(GUIDS[0], false), true);
+});
+
 test('errors never carry the session id nor the password', async () => {
   const qvr = new FakeQvr();
   const c = client(qvr);

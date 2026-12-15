@@ -131,7 +131,7 @@ Sitzung behalten, solange QVR Pro sie akzeptiert.
   Systemsteuerung → Sicherheit → IP-Zugriffsschutz.
 - „Zwei-Schritt-Verifizierung“: Lege für Gladys einen Benutzer ohne sie an.
 - „Das Konto darf das nicht“: Gib dem Benutzer in QVR Pro die Rechte auf die
-  Kameras.
+  Kameras und nutze dann **Verbindung prüfen**.
 - Protokolle: Stelle die Protokollstufe der Integration auf debug, um jede
   Anfrage zu sehen (nie das Passwort oder die Sitzung).
 

@@ -158,6 +158,10 @@ export class QvrClient {
     this.sid = null;
     this.refused = null;
     this.loggingIn = null;
+    // what -> the session on which it was found a missing right: asked again
+    // on that same session, it is the same verdict, without a new login (a
+    // timed image or stop would otherwise log in every time).
+    this.denied = new Map();
   }
 
   get label() {
@@ -173,6 +177,7 @@ export class QvrClient {
   reset() {
     this.refused = null;
     this.sid = null;
+    this.denied.clear();
   }
 
   async send(path, { method = 'GET', body, timeoutMs = this.timeoutMs } = {}) {
@@ -293,10 +298,11 @@ export class QvrClient {
           status: response.status,
         });
       }
-      if (attempt === 0) {
+      if (attempt === 0 && this.denied.get(what) !== this.sid) {
         await this.login();
         continue;
       }
+      this.denied.set(what, this.sid);
       throw new QvrError(`${what}: the account may not do this (Surveillance rights)`, {
         kind: ERROR_KINDS.PERMISSION,
         status: response.status,

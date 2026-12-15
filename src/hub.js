@@ -74,6 +74,8 @@ export class QvrHub {
     this.publishedDevicesKey = null;
     // guid -> when the timed recording ends (ms).
     this.stops = {};
+    // guids whose timed stop failed already (logged once).
+    this.stopFailing = new Set();
     this.pending = new Set();
     this.timers = [];
     this.settleTimer = null;
@@ -623,11 +625,16 @@ export class QvrHub {
    * Start or stop the manual recording of a camera; with `minutes`, stop it
    * by itself after that time (kept in /data across restarts).
    */
-  async setRecording(camera, on, { minutes } = {}) {
+  async setRecording(camera, on, { minutes, quiet = false } = {}) {
     try {
       await this.client.setRecording(camera.guid, on);
     } catch (err) {
-      logger.warn(`Manual recording of ${deviceName(camera)} refused: ${err.message}`);
+      const line = `Manual recording of ${deviceName(camera)} refused: ${err.message}`;
+      if (quiet) {
+        logger.debug(line);
+      } else {
+        logger.warn(line);
+      }
       throw new ActionFailure(errorText(err));
     }
     logger.info(
@@ -675,10 +682,16 @@ export class QvrHub {
         this.track(this.store.save({ stops: this.stops }));
         continue;
       }
+      // Tried again at each list: the first failure is a warning, the next
+      // ones debug lines, and the end of the failure one info line.
+      const failing = this.stopFailing.has(guid);
       try {
-        await this.setRecording(camera, false);
+        await this.setRecording(camera, false, { quiet: failing });
+        if (failing) {
+          this.stopFailing.delete(guid);
+        }
       } catch {
-        // Tried again at the next list (logged once per attempt by setRecording).
+        this.stopFailing.add(guid);
       }
     }
   }

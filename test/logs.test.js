@@ -129,3 +129,22 @@ test('LOG_LEVEL=debug shows the failures; never the password nor the session', a
     assert.ok(!secret(text), text);
   }
 });
+
+test('a timed stop that keeps failing is logged once', async (t) => {
+  const logs = captureLogs(t);
+  const w = await world(t);
+  await createAll(w);
+  const camera = cameraIds(w.gladys).device;
+  await w.fake.sceneAction('record_clip', { camera, duration: '1' });
+  logs.clear();
+  w.qvr.permission = false;
+  for (let i = 0; i < 5; i += 1) {
+    await w.read();
+  }
+  assert.equal(bare(logs).filter((text) => text.includes('refused')).length, 1);
+  logs.clear();
+  w.qvr.permission = true;
+  w.app.hub.client.reset();
+  await w.read();
+  assert.deepEqual(bare(logs), ['Manual recording of Front Door stopped']);
+});

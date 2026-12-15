@@ -127,7 +127,7 @@ it.
   Panel → Security → IP Access Protection.
 - "2-step verification": create a user for Gladys without it.
 - "The account may not do this": give the user the rights on the cameras in
-  QVR Pro.
+  QVR Pro, then use **Check the connection**.
 - Logs: set the integration log level to debug to see each request (never the
   password nor the session).
 
