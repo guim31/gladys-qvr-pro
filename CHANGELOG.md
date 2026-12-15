@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
 ### Added
 
 - QNAP QVR Pro and QVR Elite cameras in Gladys, locally: one camera device per
@@ -26,3 +28,6 @@ the notes of the version's GitHub Release.
   names; "Check the connection" action. A refused password is never tried
   again on its own (QTS IP access protection).
 - Texts and documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-qvr-pro/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-qvr-pro/releases/tag/v1.0.0
